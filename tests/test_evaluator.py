@@ -101,6 +101,7 @@ def test_matches_manual_pipeline(
 
     assert_frame_equal(result, _manual_summary(gt_dir, pred_dir, CONFIG, group_by))
     assert result["mode"].unique().to_list() == [mode]
+    assert set(result["metric"]) == {"acc", "f1", "prec", "rec"}
 
 
 def test_default_mode_is_field_avg(gt_dir: Path, pred_dir: Path) -> None:
@@ -241,6 +242,8 @@ def test_get_intermediate_results_returns_correct_structure(
         "prec",
         "support_rec",
         "rec",
+        "support_acc",
+        "acc",
         "weight",
         "f1",
     }
@@ -264,6 +267,26 @@ def test_compute_metrics_saves_results(
         mock_save.assert_called_once_with(results_dir)
     else:
         mock_save.assert_not_called()
+
+
+@pytest.mark.parametrize("mode", ["doc-avg", "field-avg", "micro-avg"])
+def test_compute_metrics_exports_accuracy(
+    gt_dir: Path, pred_dir: Path, tmp_path: Path, mode: AggregationMode
+) -> None:
+    # note: no weighted fields are used in this test
+    # all three fields (title, year, language) are considered in the accuracy
+    # calculation, in contrast to prior tests
+    # field metric is set to default (exact match)
+    evaluator = Evaluator(gt_dir, pred_dir, PublicationMetadata, mode=mode)
+    summary = evaluator.compute_metrics(tmp_path / "results")
+
+    accuracy = summary.filter(pl.col("metric") == "acc").to_dicts()[0]
+    assert accuracy["value"] == pytest.approx(1 / 3)
+    with (tmp_path / "results" / "summary_metrics.yaml").open(encoding="utf-8") as f:
+        assert yaml.safe_load(f)["acc"]["value"] == pytest.approx(1 / 3)
+    if mode != "micro-avg":
+        saved = pl.read_csv(tmp_path / "results" / "intermediate_results.csv")
+        assert {"acc", "support_acc"} <= set(saved.columns)
 
 
 def test_save_to_csv(tmp_path: Path) -> None:

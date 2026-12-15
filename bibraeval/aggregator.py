@@ -1,4 +1,4 @@
-"""Aggregation of field-level comparisons into macro-averaged metrics."""
+"""Aggregation of field-level comparisons into evaluation metrics."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -10,7 +10,7 @@ from bibraeval.comparator import Comparator
 
 AggregationMode = Literal["doc-avg", "field-avg", "micro-avg"]
 
-METRICS = ("f1", "prec", "rec")
+METRICS = ("acc", "f1", "prec", "rec")
 _PRIMARY_KEYS = ("doc_id", "field_name")
 _UNGROUPABLE = ("gt_value", "pred_value")
 
@@ -19,7 +19,7 @@ _UNGROUPABLE = ("gt_value", "pred_value")
 class IntermediateResults:
     """Per-group metrics and the grouping metadata used to produce them.
 
-    ``data`` contains grouping columns, precision/recall/F1, and support
+    ``data`` contains grouping columns, accuracy/precision/recall/F1, and support
     counts. ``group_by`` records the grouping columns; ``mode`` identifies
     document-, field-, or micro-averaging.
     """
@@ -41,7 +41,7 @@ class IntermediateResults:
 
 
 class Aggregator:
-    """Aggregate a comparator's field-level scores into precision/recall/F1.
+    """Aggregate field-level scores into accuracy, precision, recall and F1.
 
     Cell scores are computed at initialization. Add any custom strata columns to
     ``comparator.comparison_matrix`` before constructing the aggregator.
@@ -55,9 +55,16 @@ class Aggregator:
 
     @staticmethod
     def _compute_cell_scores(cells: pl.DataFrame) -> pl.DataFrame:
-        """Mask cell agreement by presence for precision and recall."""
+        """Score each cell according to the metrics' presence policies."""
         agreement = pl.col("cell_agreement")
         return cells.with_columns(
+            pl.when(pl.col("gt_present") & pl.col("pred_present"))
+            .then(agreement)
+            .when(~pl.col("gt_present") & ~pl.col("pred_present"))
+            .then(1.0)
+            .otherwise(0.0)
+            .cast(pl.Float64)
+            .alias("acc_score"),
             pl.when(~pl.col("pred_present"))
             .then(None)
             .when(pl.col("gt_present"))
@@ -77,7 +84,7 @@ class Aggregator:
     def compute_intermediate_results(
         self, group_by: str | Sequence[str] | None
     ) -> IntermediateResults:
-        """Compute precision, recall and f1 per group.
+        """Compute accuracy, precision, recall and F1 per group.
 
         For macro averaging `group_by` must contain exactly one of `doc_id` or
         `field_name`; other columns may be included as strata.
@@ -102,7 +109,11 @@ class Aggregator:
 
         weighted_summary = "field_name" in group_cols
         aggs: list[pl.Expr] = []
-        for name, score in (("prec", "prec_score"), ("rec", "rec_score")):
+        for name, score in (
+            ("prec", "prec_score"),
+            ("rec", "rec_score"),
+            ("acc", "acc_score"),
+        ):
             aggs.append(pl.col(score).count().alias(f"support_{name}"))
             if weighted_summary:
                 aggs.append(pl.col(score).mean().alias(name))
@@ -159,7 +170,7 @@ class Aggregator:
         strata = intermediate.strata
         index = strata + (["weight"] if intermediate.weighted_summary else [])
         long_index = (
-            [*index, "support_prec", "support_rec"]
+            [*index, "support_prec", "support_rec", "support_acc"]
             if intermediate.mode in ["micro-avg", "field-avg"]
             else index
         )
@@ -176,6 +187,8 @@ class Aggregator:
             .then(pl.col("support_prec"))
             .when(pl.col("metric") == "rec")
             .then(pl.col("support_rec"))
+            .when(pl.col("metric") == "acc")
+            .then(pl.col("support_acc"))
             .otherwise(pl.max_horizontal("support_prec", "support_rec"))
             .mean()
             if intermediate.mode in ["micro-avg", "field-avg"]

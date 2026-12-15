@@ -89,6 +89,55 @@ def test_comparator_fuses_record_collections_to_long_table() -> None:
     ]
 
 
+@pytest.mark.parametrize("configured", [False, True])
+def test_comparator_includes_absent_fields_across_matched_documents(
+    configured: bool,
+) -> None:
+    # Exercise both an aliased model field and an extra field seen only in A.
+    class FlexibleMetadata(BaseModel):
+        model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+        isbn: str | None = Field(default=None, alias="p-isbn")
+
+    ground_truth = RecordCollection[FlexibleMetadata]()
+    predictions = RecordCollection[FlexibleMetadata]()
+    for collection in (ground_truth, predictions):
+        collection.add_payload("A", {"p-isbn": "123"}, FlexibleMetadata)
+        collection.add_payload("B", {}, FlexibleMetadata)
+    predictions.add_payload("A", {"p-isbn": "123", "extra": False}, FlexibleMetadata)
+    # C is unmatched; its field must not enter the evaluated field universe.
+    predictions.add_payload("C", {"unmatched": "value"}, FlexibleMetadata)
+
+    # Verify the same coverage with default metrics and an explicit field mapping.
+    comparator = Comparator(
+        ground_truth,
+        predictions,
+        metric_schema=(
+            {"p-isbn": {"metric": "exact"}, "extra": {"metric": "exact"}}
+            if configured
+            else None
+        ),
+        drop_mismatched_doc_ids=True,
+    )
+    rows = {
+        (row["doc_id"], row["field_name"]): row
+        for row in comparator.compute_cell_agreement().to_dicts()
+    }
+
+    # Each matched document has a row for each field, including B's true negatives.
+    assert set(rows) == {
+        ("A", "p-isbn"),
+        ("A", "extra"),
+        ("B", "p-isbn"),
+        ("B", "extra"),
+    }
+    # False is a present value, not an empty field.
+    assert rows[("A", "extra")]["pred_present"] is True
+    for field in ("p-isbn", "extra"):
+        assert rows[("B", field)]["gt_present"] is False
+        assert rows[("B", field)]["pred_present"] is False
+
+
 def test_compute_cell_agreement_scores_list_values_and_preserves_missing() -> None:
     ground_truth = RecordCollection[PublicationMetadata]()
     ground_truth.add_payload(

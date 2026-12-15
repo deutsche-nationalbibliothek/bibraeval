@@ -65,7 +65,12 @@ class Comparator:
 
         The ``gt_present`` and ``pred_present`` flags are false for ``None``,
         empty strings, and empty lists. Other values, including ``0`` and
-        ``False``, count as present.
+        ``False``, count as present. Every matched document is paired with
+        every field found in at least one of the matched records, including
+        fields absent from both sides of that document. True negatives are
+        included as rows where both `gt_present` and `pred_present` are set
+        to False.
+
 
         Columns returned:
         - `doc_id`
@@ -75,7 +80,8 @@ class Comparator:
         - `gt_value` (may be nested for list fields)
         - `pred_value` (may be nested for list fields)
         """
-        fused_data = []
+        records = []
+        field_names: set[str] = set()
         for doc_id in sorted(self.ground_truth.records):
             if self.drop_mismatched_doc_ids and doc_id not in self.predictions.records:
                 continue
@@ -83,16 +89,19 @@ class Comparator:
             pred_record = self.predictions.records[doc_id]
             gt_metadata = gt_record.metadata.model_dump(by_alias=True)
             pred_metadata = pred_record.metadata.model_dump(by_alias=True)
-            field_names = sorted(gt_metadata.keys() | pred_metadata.keys())
+            records.append((doc_id, gt_metadata, pred_metadata))
+            field_names.update(gt_metadata.keys() | pred_metadata.keys())
 
-            for field_name in field_names:
+        fused_data = []
+        for doc_id, gt_metadata, pred_metadata in records:
+            for field_name in sorted(field_names):
                 gt_value = gt_metadata.get(field_name)
                 pred_value = pred_metadata.get(field_name)
                 fused_data.append(
                     {
                         "doc_id": doc_id,
                         "field_name": field_name,
-                        # custom test for presence of value, exclusing empty
+                        # custom test for presence of value, excluding empty
                         # strings and empty lists
                         "gt_present": self._is_present(gt_value),
                         "pred_present": self._is_present(pred_value),

@@ -157,7 +157,7 @@ class Evaluator:
         """Return the intermediate results for the current evaluation.
 
         Returns:
-            A Polars DataFrame containing precision, recall and F1 per group.
+            A Polars DataFrame containing accuracy, precision, recall and F1 per group.
             The exact structure of the dataframe depends on the aggregation mode.
 
         Raises:
