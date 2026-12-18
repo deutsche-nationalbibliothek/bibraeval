@@ -5,7 +5,7 @@ datasets and compute a summary. Each input can be a JSON directory or JSONL
 file; see [Preparing inputs](inputs.md) for their exact formats.
 
 ```python
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from bibraeval import Evaluator
 
@@ -38,12 +38,13 @@ print(comparison_matrix)
 
 ```text
 Summary Metrics:
-shape: (3, 4)
+shape: (4, 4)
 ┌────────┬───────────┬──────────┬─────────┐
 │ metric ┆ mode      ┆ value    ┆ support │
 │ ---    ┆ ---       ┆ ---      ┆ ---     │
 │ str    ┆ str       ┆ f64      ┆ f64     │
 ╞════════╪═══════════╪══════════╪═════════╡
+│ acc    ┆ field-avg ┆ 0.418977 ┆ 48.0    │
 │ f1     ┆ field-avg ┆ 0.431682 ┆ 43.8    │
 │ prec   ┆ field-avg ┆ 0.460207 ┆ 39.8    │
 │ rec    ┆ field-avg ┆ 0.411724 ┆ 43.0    │
@@ -51,19 +52,26 @@ shape: (3, 4)
 ```
 ```text
 Intermediate Results:
-shape: (5, 7)
-┌────────────┬──────────────┬──────────┬─────────────┬──────────┬────────┬──────────┐
-│ field_name ┆ support_prec ┆ prec     ┆ support_rec ┆ rec      ┆ weight ┆ f1       │
-│ ---        ┆ ---          ┆ ---      ┆ ---         ┆ ---      ┆ ---    ┆ ---      │
-│ str        ┆ u32          ┆ f64      ┆ u32         ┆ f64      ┆ f64    ┆ f64      │
-╞════════════╪══════════════╪══════════╪═════════════╪══════════╪════════╪══════════╡
-│ alt_title  ┆ 29           ┆ 0.214891 ┆ 27          ┆ 0.230809 ┆ 1.0    ┆ 0.222566 │
-│ creator    ┆ 46           ┆ 0.337738 ┆ 44          ┆ 0.353089 ┆ 1.0    ┆ 0.345243 │
-│ publisher  ┆ 46           ┆ 0.471997 ┆ 48          ┆ 0.452331 ┆ 1.0    ┆ 0.461955 │
-│ title      ┆ 45           ┆ 0.579438 ┆ 48          ┆ 0.543224 ┆ 1.0    ┆ 0.560747 │
-│ year       ┆ 33           ┆ 0.69697  ┆ 48          ┆ 0.479167 ┆ 1.0    ┆ 0.567901 │
-└────────────┴──────────────┴──────────┴─────────────┴──────────┴────────┴──────────┘
+shape: (5, 9)
+┌────────────┬──────────────┬──────────┬─────────────┬───┬─────────────┬──────────┬────────┬──────────┐
+│ field_name ┆ support_prec ┆ prec     ┆ support_rec ┆ … ┆ support_acc ┆ acc      ┆ weight ┆ f1       │
+│ ---        ┆ ---          ┆ ---      ┆ ---         ┆   ┆ ---         ┆ ---      ┆ ---    ┆ ---      │
+│ str        ┆ u32          ┆ f64      ┆ u32         ┆   ┆ u32         ┆ f64      ┆ f64    ┆ f64      │
+╞════════════╪══════════════╪══════════╪═════════════╪═══╪═════════════╪══════════╪════════╪══════════╡
+│ alt_title  ┆ 29           ┆ 0.214891 ┆ 27          ┆ … ┆ 48          ┆ 0.296497 ┆ 1.0    ┆ 0.222566 │
+│ creator    ┆ 46           ┆ 0.337738 ┆ 44          ┆ … ┆ 48          ┆ 0.323665 ┆ 1.0    ┆ 0.345243 │
+│ publisher  ┆ 46           ┆ 0.471997 ┆ 48          ┆ … ┆ 48          ┆ 0.452331 ┆ 1.0    ┆ 0.461955 │
+│ title      ┆ 45           ┆ 0.579438 ┆ 48          ┆ … ┆ 48          ┆ 0.543224 ┆ 1.0    ┆ 0.560747 │
+│ year       ┆ 33           ┆ 0.69697  ┆ 48          ┆ … ┆ 48          ┆ 0.479167 ┆ 1.0    ┆ 0.567901 │
+└────────────┴──────────────┴──────────┴─────────────┴───┴─────────────┴──────────┴────────┴──────────┘
 ```
+
+The summary contains `acc`, `f1`, `prec`, and `rec` rows. Intermediate
+results contain results with the grouping variable (e.g. field) as rows
+and metrics with support as columns.
+
+An example comparison matrix (from a different input schema):
+
 ```text
 Comparison Matrix:
 shape: (10, 8)
@@ -87,7 +95,7 @@ shape: (10, 8)
 │ 123    ┆ authors    ┆ true       ┆ true        ┆ ['Librarian ┆ ['Librarian ┆ 0.916667   ┆ 1.5    │
 │        ┆            ┆            ┆             ┆ , The']     ┆ , A']       ┆            ┆        │
 │ 123    ┆ language   ┆ true       ┆ true        ┆ ['eng']     ┆ ['eng']     ┆ 1.0        ┆ 1.0    │
-│ 123    ┆ p-isbn     ┆ false      ┆ false       ┆ []          ┆ []          ┆ 0.0        ┆ 1.0    │
+│ 123    ┆ p-isbn     ┆ false      ┆ false       ┆ []          ┆ []          ┆ 1.0        ┆ 1.0    │
 │ 123    ┆ title      ┆ true       ┆ true        ┆ Epic work   ┆ _Epic work  ┆ 0.966667   ┆ 2.0    │
 │        ┆            ┆            ┆             ┆ on subject  ┆ on subject  ┆            ┆        │
 │        ┆            ┆            ┆             ┆ indexing    ┆ indexing…   ┆            ┆        │
@@ -118,7 +126,8 @@ Here, `support` refers to:
 
 Intermediate results: evaluator.get_intermediate_results() returns Polars DataFrame,
 with a row for each field for `field-avg`, or a row for each document for `doc-avg`.
-Columns are `support_prec`, `prec`, `support_rec`, `rec`, and `f1`.
+Columns include `support_acc`, `acc`, `support_prec`, `prec`, `support_rec`,
+`rec`, and `f1`.
 
 Comparison matrix: evaluator.get_comparison_matrix() returns Polars DataFrame,
 with a row for each document and field and columns `doc_id`, `field_name`, 

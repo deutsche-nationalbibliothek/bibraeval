@@ -13,8 +13,8 @@ tool, to generate bibliographic metadata from a given PDF-Input.
 `BIBRA-Eval` provides tooling to make direct comparisons of
 LLM-generated BIBRA JSON-Records with gold-standard records coming from
 a different source (e.g. manual indexing). It validates records against a
-Pydantic schema, scores configured fields, and summarizes precision, recall,
-and F1 with document, field, or micro averaging. Its comparison matrix also
+Pydantic schema, scores configured fields, and summarizes accuracy, precision,
+recall, and F1 with document, field, or micro averaging. Its comparison matrix also
 supports stratified drill-downs.
 
 ## Installation

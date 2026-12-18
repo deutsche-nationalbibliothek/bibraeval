@@ -33,6 +33,8 @@ class FieldMetric:
             to the selected metric.
         """
         if isinstance(gt_value, list) and isinstance(predicted_value, list):
+            if not gt_value and not predicted_value:
+                return 1.0
             if self.list_comparison == "any-of":
                 return self._score_any(gt_value, predicted_value)
             return self._score_list(gt_value, predicted_value)

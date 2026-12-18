@@ -31,14 +31,19 @@ shape: (48, 5)
 │ ---      ┆ ---    ┆ ---     ┆ ---      ┆ ---     │
 │ str      ┆ str    ┆ str     ┆ f64      ┆ u32     │
 ╞══════════╪════════╪═════════╪══════════╪═════════╡
+│ book     ┆ acc    ┆ doc-avg ┆ 0.456158 ┆ 1       │
 │ book     ┆ f1     ┆ doc-avg ┆ 0.256158 ┆ 1       │
 │ book     ┆ prec   ┆ doc-avg ┆ 0.298851 ┆ 1       │
 │ book     ┆ rec    ┆ doc-avg ┆ 0.224138 ┆ 1       │
+│ article  ┆ acc    ┆ doc-avg ┆ 0.398614 ┆ 1       │
 │ article  ┆ f1     ┆ doc-avg ┆ 0.348614 ┆ 1       │
 │ article  ┆ prec   ┆ doc-avg ┆ 0.313753 ┆ 1       │
 │ article  ┆ rec    ┆ doc-avg ┆ 0.392191 ┆ 1       │
 └──────────┴────────┴─────────┴──────────┴─────────┘
 ```
+
+The summary contains one row per metric (`acc`, `f1`, `prec`, and `rec`)
+and stratum.
 
 Grouping by `doc_id` and a stratum keeps per-document macro results separate
 within each stratum. For a stratified micro average, group only by the stratum:
@@ -55,9 +60,11 @@ shape: (48, 5)
 │ ---      ┆ ---    ┆ ---       ┆ ---      ┆ ---     │
 │ str      ┆ str    ┆ str       ┆ f64      ┆ f64     │
 ╞══════════╪════════╪═══════════╪══════════╪═════════╡
+│ book     ┆ acc    ┆ micro-avg ┆ 0.356158 ┆ 6.0     │
 │ book     ┆ f1     ┆ micro-avg ┆ 0.256158 ┆ 4.0     │
 │ book     ┆ prec   ┆ micro-avg ┆ 0.298851 ┆ 3.0     │
 │ book     ┆ rec    ┆ micro-avg ┆ 0.224138 ┆ 4.0     │
+│ article  ┆ acc    ┆ micro-avg ┆ 0.392614 ┆ 6.0     │
 │ article  ┆ f1     ┆ micro-avg ┆ 0.348614 ┆ 5.0     │
 │ article  ┆ prec   ┆ micro-avg ┆ 0.313753 ┆ 5.0     │
 │ article  ┆ rec    ┆ micro-avg ┆ 0.392191 ┆ 4.0     │

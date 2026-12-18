@@ -53,24 +53,45 @@ list are absent; `0` and `False` as field content are counted as "present".
 A prediction without a gold value contributes zero precision and no recall
 observation. A gold value without a prediction contributes zero recall and
 no precision observation. When both sides are absent, neither precision
-nor recall has an observation.
+nor recall has an observation. Accuracy includes every evaluated field:
+
+| Gold present | Prediction present | Accuracy contribution |
+| --- | --- | --- |
+| yes | yes | field agreement |
+| yes | no | 0 |
+| no | yes | 0 |
+| no | no | 1 |
+
+This generalizes binary accuracy to partial agreement scores. Accuracy can be
+high for sparse records with many mutually absent fields, so interpret it
+alongside precision and recall. The field universe is the union of fields in
+matched records (normally the metadata model's fields), restricted to the
+configured fields when a metric mapping is supplied. Configuration entries
+not found in the matched records do not create additional fields.
 
 ## Aggregation modes
 
 Bibra-Eval supports three aggregation modes:
 
-- `doc-avg`: compute weighted field precision and recall within each document,
-  derive document F1, then average document results.
-- `field-avg`: compute precision, recall, and F1 per field across documents,
-  then average fields using their configured weights.
-- `micro-avg`: pool cell-level precision and recall before deriving F1.
+- `doc-avg`: within each document, compute weighted precision and recall from
+  their applicable cells, derive F1, and compute weighted accuracy across all
+  evaluated fields (including true negatives). Then average the document scores.
+- `field-avg`: for each field, compute precision and recall from their
+  applicable cells, derive F1, and compute accuracy across all documents.
+  Then average the per-field scores using configured field weights.
+- `micro-avg`: pool cells to compute precision and recall, then derive F1.
+  Accuracy is the weighted mean across all cell accuracy contributions,
+  including true negatives.
 
 `Evaluator` uses `field-avg` by default. Its `mode` accepts exactly
 `doc-avg`, `field-avg`, or `micro-avg`. 
 
 Summary rows contain `metric`, `mode`, `value`, and `support`, plus any strata
-columns. Support describes the observations contributing to a result; it can
-be fractional for weighted field summaries.
+columns. Accuracy is reported as `acc`, with `support_acc` in intermediate
+results. Support counts contributing documents for document averaging,
+document-field pairs for micro averaging, and the average number of
+contributing documents per field for field averaging. The latter can be
+fractional. Accuracy support includes true negatives.
 
 To understand how aggregation works, you can also manually call the steps
 that the `Evaluator` class wraps internally:
