@@ -168,6 +168,28 @@ def test_compute_cell_agreement_scores_list_values_and_preserves_missing() -> No
     # )
 
 
+def test_compute_cell_agreement_scores_two_empty_lists_as_agreement() -> None:
+    ground_truth = RecordCollection[PublicationMetadata]()
+    ground_truth.add_payload(
+        doc_id="103571650X",
+        payload={"language": []},
+        schema=PublicationMetadata,
+    )
+    predictions = RecordCollection[PublicationMetadata]()
+    predictions.add_payload(
+        doc_id="103571650X",
+        payload={"language": []},
+        schema=PublicationMetadata,
+    )
+
+    scores = Comparator(ground_truth, predictions).compute_cell_agreement()
+
+    assert (
+        scores.filter(pl.col("field_name") == "language")["cell_agreement"].item()
+        == 1.0
+    )
+
+
 def test_compute_cell_agreement_uses_supplied_metric() -> None:
     ground_truth = RecordCollection[PublicationMetadata]()
     ground_truth.add_payload(
