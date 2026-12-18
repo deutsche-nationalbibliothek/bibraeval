@@ -193,7 +193,7 @@ shape: (10, 8)
 │ 123    ┆ authors    ┆ true       ┆ true        ┆ ['Librarian ┆ ['Librarian ┆ 0.916667   ┆ 1.5    │
 │        ┆            ┆            ┆             ┆ , The']     ┆ , A']       ┆            ┆        │
 │ 123    ┆ language   ┆ true       ┆ true        ┆ ['eng']     ┆ ['eng']     ┆ 1.0        ┆ 1.0    │
-│ 123    ┆ p-isbn     ┆ false      ┆ false       ┆ []          ┆ []          ┆ 0.0        ┆ 1.0    │
+│ 123    ┆ p-isbn     ┆ false      ┆ false       ┆ []          ┆ []          ┆ 1.0        ┆ 1.0    │
 │ 123    ┆ title      ┆ true       ┆ true        ┆ Epic work   ┆ _Epic work  ┆ 0.966667   ┆ 2.0    │
 │        ┆            ┆            ┆             ┆ on subject  ┆ on subject  ┆            ┆        │
 │        ┆            ┆            ┆             ┆ indexing    ┆ indexing…   ┆            ┆        │

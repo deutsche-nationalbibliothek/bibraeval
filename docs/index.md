@@ -1,7 +1,8 @@
 # BIBRA-Eval documentation
 
 BIBRA-Eval validates bibliographic metadata records, compares predictions with
-a gold standard, and summarizes field agreement as precision, recall, and F1.
+a gold standard, and summarizes field agreement as accuracy, precision, recall,
+and F1.
 
 ```{toctree}
 :maxdepth: 2
